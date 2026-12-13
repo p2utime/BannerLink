@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Banner Link · 관리</title>
+<link rel="icon" href="./favicon.ico" type="image/x-icon">
+<meta name="description" content="배너 고정 링크 관리 (관리자용)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<!-- ═══════════════════════════════════════════════
+     Banner Link — 관리자 페이지 (나만 씀)
+     ★ 목록 · 교체 · 삭제 · 친구 수정 비밀번호 관리
+     ★ Worker 주소와 관리자 비밀번호는 화면의 연결 설정에 넣습니다 (파일에 적지 않음)
+═══════════════════════════════════════════════ -->
+<style>
+:root{
+--p:#2FA4DE;--p2:#1C86C2;--k:#0E0F12;--red:#B4232A;
+--g1:#F3F4F6;--g2:#E4E6EA;--g3:#C8CCD3;--g4:#8B919A;--sub:#6A7079;--bg:#EEEFF2;
+--font:"Pretendard Variable","Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+--wide:min(760px,calc(100vw - 32px));
+--ease:cubic-bezier(.22,.8,.3,1);
+--glass-bg:rgba(255,255,255,.55);
+--glass-in:inset 0 0 0 1px rgba(255,255,255,.95),inset 0 1px 0 #fff;
+--glass-out:0 30px 60px -36px rgba(14,15,18,.45);
+--rad:28px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:rgba(14,15,18,.55) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(14,15,18,.55);border-radius:999px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:var(--p);background-clip:padding-box}
+body{
+margin:0;min-height:100vh;font-family:var(--font);color:var(--k);letter-spacing:-.03em;word-break:keep-all;overflow-x:hidden;
+background-color:var(--bg);
+background-image:
+radial-gradient(38% 30% at 18% 12%,rgba(47,164,222,.2),transparent 70%),
+radial-gradient(30% 26% at 88% 46%,rgba(47,164,222,.14),transparent 70%),
+radial-gradient(34% 26% at 30% 88%,rgba(14,15,18,.05),transparent 70%),
+radial-gradient(circle,rgba(14,15,18,.1) 1px,transparent 1.4px);
+background-size:auto,auto,auto,22px 22px;background-attachment:fixed;
+-webkit-tap-highlight-color:transparent;
+}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:default}
+a{color:inherit}
+input{font:inherit;color:inherit}
+body::after{
+content:"";position:fixed;inset:14px;z-index:1;opacity:.45;pointer-events:none;
+background:
+linear-gradient(var(--k),var(--k)) 0 8px/16px 1px no-repeat,linear-gradient(var(--k),var(--k)) 8px 0/1px 16px no-repeat,
+linear-gradient(var(--k),var(--k)) 100% 8px/16px 1px no-repeat,linear-gradient(var(--k),var(--k)) calc(100% - 8px) 0/1px 16px no-repeat,
+linear-gradient(var(--k),var(--k)) 0 calc(100% - 8px)/16px 1px no-repeat,linear-gradient(var(--k),var(--k)) 8px 100%/1px 16px no-repeat,
+linear-gradient(var(--k),var(--k)) 100% calc(100% - 8px)/16px 1px no-repeat,linear-gradient(var(--k),var(--k)) calc(100% - 8px) 100%/1px 16px no-repeat;
+}
+.glass{background:var(--glass-bg);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);box-shadow:var(--glass-in),var(--glass-out)}
+.chip{display:inline-flex;align-items:center;padding:6px 11px 6px 22px;border-radius:999px;white-space:nowrap;
+font:800 10px/1 var(--font);letter-spacing:-.01em;color:#fff;background:radial-gradient(circle,var(--p) 0 3.2px,transparent 3.6px) 10px 50%/8px 8px no-repeat,var(--k)}
+
+/* ══ 위 꼬리표 ══ */
+.tb-fade{position:fixed;z-index:29;left:0;right:0;top:0;height:calc(96px + env(safe-area-inset-top,0px));pointer-events:none;opacity:0;transition:opacity .35s;
+background:linear-gradient(180deg,rgba(238,239,242,.94) 0%,rgba(238,239,242,.78) 45%,rgba(238,239,242,0) 100%);
+-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);-webkit-mask:linear-gradient(180deg,#000 55%,transparent);mask:linear-gradient(180deg,#000 55%,transparent)}
+body.scrolled .tb-fade{opacity:1}
+.topbar{position:fixed;z-index:30;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);
+width:min(1040px,calc(100vw - 32px));height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none;white-space:nowrap}
+.topbar > *{pointer-events:auto}
+.tb-l{display:flex;align-items:center;gap:10px;min-width:0}
+.tb-tag{position:relative;flex:none;display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 14px 0 22px;border-radius:6px 16px 16px 6px;
+background:var(--k);color:#fff;font-size:11.5px;font-weight:900;letter-spacing:-.02em;box-shadow:3px 3px 0 var(--g3);text-decoration:none;
+transform-origin:11px 50%;transition:transform .55s cubic-bezier(.34,1.56,.64,1),box-shadow .3s}
+.tb-tag::before{content:"";position:absolute;left:8px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--bg)}
+.tb-tag svg{width:10px;height:10px;transition:transform .6s var(--ease)}
+.tb-tag:hover{transform:rotate(-4deg) translateY(-1px);box-shadow:4px 5px 0 var(--g3)}
+.tb-tag:hover svg{transform:rotate(90deg) scale(1.15)}
+.tb-meta{font-size:10px;font-weight:700;color:var(--sub);letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis}
+.tb-st{flex:none;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border:0;border-radius:12px;background:#fff;color:var(--k);
+font-size:12px;font-weight:800;box-shadow:inset 0 0 0 1px rgba(14,15,18,.1),0 8px 20px -14px rgba(14,15,18,.4);transition:background .2s,color .2s;max-width:52vw;overflow:hidden;text-overflow:ellipsis}
+.tb-st::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--g3)}
+.tb-st.ok::before{background:var(--p);box-shadow:0 0 0 3px rgba(47,164,222,.2)}
+.tb-st.bad::before{background:var(--red)}
+.tb-st:hover{background:var(--k);color:#fff}
+
+#page{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:22px;
+padding:calc(92px + env(safe-area-inset-top,0px)) 0 calc(24px + env(safe-area-inset-bottom,0px))}
+.wide{width:var(--wide)}
+
+/* ══ 히어로 ══ */
+.hero{position:relative;padding:32px 34px 30px;border-radius:var(--rad)}
+.hero-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag-beta{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;background:rgba(47,164,222,.12);color:var(--p2);
+box-shadow:inset 0 0 0 1px rgba(47,164,222,.3);font-size:10.5px;font-weight:900;letter-spacing:.02em}
+.title{margin:16px 0 0;font-size:clamp(25px,4.2vw,34px);line-height:1.26;font-weight:900;letter-spacing:-.05em}
+.title em{font-style:normal;color:var(--p)}
+.lead{margin:12px 0 0;font-size:14.5px;line-height:1.7;color:#4A505A}
+.lead b{color:var(--k)}
+.lead code{font:700 12.5px/1 var(--font);letter-spacing:-.02em;padding:3px 7px;border-radius:7px;background:rgba(255,255,255,.85);box-shadow:inset 0 0 0 1px rgba(14,15,18,.08);color:var(--p2)}
+
+/* ══ 업로드 티켓 ══ */
+.dl{position:relative;margin-top:24px;--sw:214px}
+.dl-sh{position:absolute;inset:0;border-radius:22px;box-shadow:0 22px 40px -26px rgba(14,15,18,.45);pointer-events:none}
+.dl-tk{position:relative;display:flex;align-items:stretch;border-radius:22px;background:#fff;box-shadow:inset 0 0 0 1px rgba(14,15,18,.08);
+--nx:calc(100% - var(--sw) - .75px);
+-webkit-mask:radial-gradient(circle 9px at var(--nx) 0,transparent 9px,#000 9.5px),radial-gradient(circle 9px at var(--nx) 100%,transparent 9px,#000 9.5px);
+-webkit-mask-composite:source-in;
+mask:radial-gradient(circle 9px at var(--nx) 0,transparent 9px,#000 9.5px),radial-gradient(circle 9px at var(--nx) 100%,transparent 9px,#000 9.5px);
+mask-composite:intersect}
+.dl-main{flex:1;min-width:0;padding:20px 22px 18px;display:flex;gap:16px}
+.dl-perf{flex:none;width:0;margin:14px 0;border-left:1.5px dashed rgba(14,15,18,.22)}
+.dl-stub{flex:none;width:var(--sw);padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+.dl-no{display:flex;align-items:baseline;justify-content:space-between}
+.dl-no span{font-size:9.5px;font-weight:800;color:var(--g4)}
+.dl-no b{font-size:24px;font-weight:900;letter-spacing:-.05em;line-height:1}
+.dl-bc{height:12px;background:repeating-linear-gradient(90deg,var(--k) 0 2px,transparent 2px 4px,var(--k) 4px 5px,transparent 5px 8px)}
+.dl-btn{-webkit-appearance:none;appearance:none;border:0;width:100%;display:flex;align-items:center;justify-content:center;gap:7px;height:44px;border-radius:999px;background:var(--p);color:#fff;
+font:800 14px/1 var(--font);letter-spacing:-.02em;text-decoration:none;box-shadow:0 12px 22px -12px rgba(47,164,222,.9);transition:transform .2s,background .2s,opacity .2s}
+.dl-btn svg{width:14px;height:14px}
+.dl-btn:not(:disabled):hover{background:var(--k);transform:translateY(-2px)}
+.dl-btn:not(:disabled):active{transform:scale(.98)}
+.dl-btn:disabled{opacity:.4;box-shadow:none}
+.dl-btn.busy{opacity:1;background:var(--k)}
+.dl-chip{position:absolute;z-index:2;left:20px;top:-11px}
+.dl-hint{font-size:11px;font-weight:700;color:var(--sub);line-height:1.5;text-align:center}
+
+/* 드롭존 */
+.drop{position:relative;flex:none;width:168px;aspect-ratio:1;border-radius:16px;background:var(--g1);
+box-shadow:inset 0 0 0 1.5px rgba(14,15,18,.1);display:grid;place-items:center;overflow:hidden;cursor:pointer;transition:box-shadow .2s,background .2s}
+.drop:hover,.drop.over{background:#E9F5FC;box-shadow:inset 0 0 0 2px var(--p)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;text-align:center;pointer-events:none}
+.drop-empty i{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#E6F4FC,#CFE9F8);color:var(--p2);box-shadow:inset 0 0 0 1px rgba(47,164,222,.25)}
+.drop-empty i svg{width:18px;height:18px}
+.drop-empty b{font-size:12.5px;font-weight:900}
+.drop-empty small{font-size:10.5px;font-weight:700;color:var(--g4);line-height:1.45}
+.drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;
+background:repeating-conic-gradient(#EEF0F3 0 25%,#fff 0 50%) 0 0/14px 14px}
+.drop-meta{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);padding:4px 8px;border-radius:999px;background:rgba(14,15,18,.78);color:#fff;
+font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+
+.fields{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+.lab{display:block;font-size:11px;font-weight:800;color:var(--g4);margin-bottom:6px;letter-spacing:.01em}
+.inp{width:100%;height:42px;padding:0 14px;border:0;border-radius:12px;background:var(--g1);box-shadow:inset 0 0 0 1px rgba(14,15,18,.1);
+font-size:14px;font-weight:800;letter-spacing:-.02em;outline:none;transition:box-shadow .2s,background .2s}
+.inp:focus{background:#fff;box-shadow:inset 0 0 0 2px var(--p)}
+.inp::placeholder{color:var(--g3);font-weight:700}
+.inp.mono{font:700 13px/1 var(--font);letter-spacing:0}
+.name-wrap{position:relative}
+.name-wrap .inp{padding-right:64px;font:800 15px/1 var(--font);letter-spacing:0}
+.name-ext{position:absolute;right:12px;top:50%;transform:translateY(-50%);font:800 13px/1 var(--font);color:var(--g4);letter-spacing:0}
+.state{display:inline-flex;align-items:center;gap:6px;margin-top:7px;font-size:11.5px;font-weight:800;color:var(--sub)}
+.state::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--g3)}
+.state.new::before{background:var(--p)}
+.state.same::before{background:var(--k)}
+.state.warn{color:var(--red)}
+.state.warn::before{background:var(--red)}
+.url{display:flex;align-items:center;gap:8px;padding:5px 5px 5px 12px;border-radius:12px;background:var(--g1);box-shadow:inset 0 0 0 1px rgba(14,15,18,.08)}
+.url code{flex:1;min-width:0;font:700 12px/1.3 var(--font);letter-spacing:-.02em;color:var(--k);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.url code .v{color:var(--p2)}
+.url button{flex:none;height:30px;padding:0 12px;border:0;border-radius:9px;background:var(--k);color:#fff;font-size:12px;font-weight:800;transition:background .2s}
+.url button:hover,.url button.ok{background:var(--p)}
+
+/* ══ 구역 공통 ══ */
+.sec{padding:30px 34px 30px;border-radius:var(--rad)}
+.sec-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sec-no{font:900 12px/1 var(--font);color:var(--p);letter-spacing:.02em}
+.sec-title{margin:0;font-size:21px;font-weight:900;letter-spacing:-.05em}
+.sec-desc{margin:8px 0 0;font-size:13.5px;line-height:1.65;color:var(--sub)}
+.sec-desc b{color:var(--k)}
+.sec-act{margin-left:auto;display:flex;gap:6px}
+.btn-s{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:0;border-radius:10px;background:#fff;color:var(--k);
+font-size:12px;font-weight:800;box-shadow:inset 0 0 0 1px rgba(14,15,18,.12);transition:background .2s,color .2s}
+.btn-s svg{width:12px;height:12px}
+.btn-s:hover{background:var(--k);color:#fff}
+.btn-s.pri{background:var(--k);color:#fff;box-shadow:none}
+.btn-s.pri:hover{background:var(--p)}
+.btn-s.dng{color:var(--red)}
+.btn-s.dng:hover{background:var(--red);color:#fff}
+
+/* ══ 등록된 배너 ══ */
+.tools{display:flex;align-items:center;gap:8px;margin-top:16px}
+.tools .inp{height:38px;font-size:13px}
+.count{flex:none;font-size:11.5px;font-weight:800;color:var(--sub)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.it{min-width:0;display:flex;gap:12px;padding:12px;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1px rgba(14,15,18,.08);transition:box-shadow .3s}
+.it.hot{box-shadow:inset 0 0 0 2px var(--p),0 14px 26px -18px rgba(47,164,222,.8)}
+.it-th{flex:none;width:76px;height:76px;border-radius:12px;overflow:hidden;background:repeating-conic-gradient(#EEF0F3 0 25%,#fff 0 50%) 0 0/12px 12px;box-shadow:inset 0 0 0 1px rgba(14,15,18,.08)}
+.it-th img{display:block;width:100%;height:100%;object-fit:contain}
+.it-bd{flex:1;min-width:0;display:flex;flex-direction:column}
+.it-nm{display:flex;align-items:center;gap:6px;min-width:0}
+.it-nm b{font:800 14px/1.2 var(--font);letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it-nm span{flex:none;font:900 9.5px/1 var(--font);letter-spacing:.04em;color:var(--p2);padding:4px 6px;border-radius:999px;background:rgba(47,164,222,.12);text-transform:uppercase}
+.it-sz{margin-top:4px;font-size:11px;font-weight:700;color:var(--g4)}
+.it-ac{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto;padding-top:8px}
+.it-ac button{height:26px;padding:0 9px;border:0;border-radius:8px;background:var(--g1);font-size:11px;font-weight:800;color:#3A3F47;box-shadow:inset 0 0 0 1px rgba(14,15,18,.06);transition:background .2s,color .2s}
+.it-ac button:hover{background:var(--k);color:#fff}
+.it-ac button.ok{background:var(--p);color:#fff}
+.it-ac button.del{color:var(--red);margin-left:auto}
+.it-ac button.del:hover{background:var(--red);color:#fff}
+.empty{margin-top:12px;padding:28px 16px;border-radius:18px;background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1.5px dashed rgba(14,15,18,.1);
+text-align:center;font-size:13px;font-weight:700;color:var(--sub);line-height:1.6;border:1.5px dashed rgba(14,15,18,.14)}
+.empty b{color:var(--k)}
+
+/* ══ 연결 설정 ══ */
+.cfg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.cfg .full{grid-column:1/-1}
+.cfg small{display:block;margin-top:6px;font-size:11px;font-weight:700;color:var(--g4);line-height:1.5}
+.cfg small code{font:700 11px/1 var(--font);letter-spacing:-.02em;color:var(--p2)}
+.tok{display:flex;gap:6px}
+.tok .inp{flex:1}
+.chk{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#3A3F47;cursor:pointer;user-select:none}
+.chk input{appearance:none;-webkit-appearance:none;margin:0;width:34px;height:20px;border-radius:999px;background:var(--g3);position:relative;cursor:pointer;transition:background .2s}
+.chk input::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(14,15,18,.25);transition:transform .25s var(--ease)}
+.chk input:checked{background:var(--p)}
+.chk input:checked::after{transform:translateX(14px)}
+.cfg-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}
+.cfg-foot .sp{flex:1}
+.cfg-msg{margin-top:12px;padding:12px 14px;border-radius:14px;font-size:12.5px;font-weight:700;line-height:1.6;background:var(--g1);color:#4A505A;display:none}
+.cfg-msg.on{display:block}
+.cfg-msg.ok{background:rgba(47,164,222,.08);box-shadow:inset 0 0 0 1px rgba(47,164,222,.25);color:var(--k)}
+.cfg-msg.bad{background:rgba(180,35,42,.06);box-shadow:inset 0 0 0 1px rgba(180,35,42,.2);color:var(--red)}
+
+/* 접기 가이드 */
+.guide{margin-top:16px;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1px rgba(14,15,18,.08);overflow:hidden}
+.guide > summary{list-style:none;display:flex;align-items:center;gap:10px;padding:15px 16px;cursor:pointer;user-select:none;font-size:14.5px;font-weight:900;letter-spacing:-.04em}
+.guide > summary::-webkit-details-marker{display:none}
+.guide > summary .gi{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(145deg,#E6F4FC,#CFE9F8);color:var(--p2);box-shadow:inset 0 0 0 1px rgba(47,164,222,.25)}
+.guide > summary .gi svg{width:14px;height:14px}
+.guide .fold-hint{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:800;color:var(--p2)}
+.guide .fold-hint::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .3s var(--ease)}
+.guide[open] .fold-hint::after{transform:rotate(225deg) translate(-2px,-2px)}
+.guide-in{padding:0 16px 16px}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.step{position:relative;padding:14px 16px 14px 60px;border-radius:16px;background:var(--g1)}
+.step-no{position:absolute;left:14px;top:14px;width:32px;height:32px;border-radius:10px;background:var(--k);color:#fff;display:grid;place-items:center;font:900 13px/1 var(--font);box-shadow:3px 3px 0 var(--g3)}
+.step h3{margin:6px 0 4px;font-size:14.5px;font-weight:900;letter-spacing:-.04em}
+.step p{margin:2px 0 0;font-size:12.5px;line-height:1.65;color:#4A505A}
+.step p b{color:var(--k)}
+.step code{font:700 11.5px/1 var(--font);letter-spacing:-.02em;padding:2px 6px;border-radius:6px;background:#fff;color:var(--k)}
+.step .warn{display:block;margin-top:6px;font-size:12px;color:var(--red);font-weight:700}
+.path{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:8px}
+.path span{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:8px;background:#fff;box-shadow:inset 0 0 0 1px rgba(14,15,18,.08);font-size:11.5px;font-weight:800;color:#3A3F47;white-space:nowrap}
+.path span.on{background:var(--p);color:#fff;box-shadow:none}
+.path em{font-style:normal;color:var(--g4);font-size:11px;font-weight:800}
+
+/* ══ FAQ ══ */
+.faq{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.faq details{border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1px rgba(14,15,18,.08);overflow:hidden}
+.faq summary{list-style:none;display:flex;align-items:center;gap:10px;padding:14px 16px;cursor:pointer;font-size:14px;font-weight:800;letter-spacing:-.04em}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::before{content:"Q";flex:none;width:22px;height:22px;border-radius:7px;background:var(--g1);color:var(--p2);display:grid;place-items:center;font:900 11px/1 var(--font)}
+.faq summary::after{content:"";flex:none;margin-left:auto;width:8px;height:8px;border-right:2px solid var(--g4);border-bottom:2px solid var(--g4);transform:rotate(45deg) translateY(-2px);transition:transform .3s var(--ease)}
+.faq details[open] summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+.faq details p{margin:0;padding:0 16px 15px 48px;font-size:13px;line-height:1.7;color:#4A505A}
+.faq details p b{color:var(--k)}
+.faq details p code{font:700 12px/1 var(--font);letter-spacing:-.02em;padding:2px 6px;border-radius:6px;background:var(--g1);color:var(--k)}
+
+.foot{margin-top:4px;padding:10px 18px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:-.02em;color:var(--sub);
+background:rgba(255,255,255,.45);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.85)}
+.foot b{color:var(--k)}
+.big{width:min(1040px,calc(100vw - 32px));margin:0 auto;text-align:center;font:900 clamp(56px,12vw,150px)/.82 "Pretendard",var(--font);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;
+color:transparent;-webkit-text-stroke:1px rgba(14,15,18,.2);-webkit-mask:linear-gradient(180deg,#000 30%,transparent 95%);mask:linear-gradient(180deg,#000 30%,transparent 95%);user-select:none}
+
+/* ══ 확인 창 ══ */
+.modal{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(14,15,18,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.modal.on{display:flex}
+.mbox{position:relative;width:min(440px,100%);padding:26px 22px 20px;border-radius:24px;background:rgba(255,255,255,.92);box-shadow:var(--glass-in),0 40px 80px -30px rgba(14,15,18,.6);animation:mIn .35s var(--ease)}
+@keyframes mIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.mbox .chip{position:absolute;left:20px;top:-11px}
+.mbox h3{margin:0;font-size:18px;font-weight:900;letter-spacing:-.05em}
+.mbox > p{margin:8px 0 0;font-size:13px;line-height:1.65;color:#4A505A}
+.mbox > p b,.mbox > p code{color:var(--k)}
+.mbox > p code{font:700 12px/1 var(--font);letter-spacing:-.02em;padding:2px 6px;border-radius:6px;background:var(--g1)}
+.mopts{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.mopt{display:block;width:100%;text-align:left;padding:13px 14px;border:0;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px rgba(14,15,18,.1);transition:box-shadow .2s,background .2s}
+.mopt:hover{box-shadow:inset 0 0 0 2px var(--p);background:#F5FBFE}
+.mopt b{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:900;letter-spacing:-.04em}
+.mopt b i{font-style:normal;font:900 9.5px/1 var(--font);letter-spacing:.04em;padding:4px 7px;border-radius:999px;background:var(--p);color:#fff}
+.mopt span{display:block;margin-top:4px;font-size:12px;line-height:1.55;color:var(--sub)}
+.mopt span b{display:inline;font-size:inherit;color:var(--k)}
+.mopt.dng b{color:var(--red)}
+.mopt.dng:hover{box-shadow:inset 0 0 0 2px var(--red);background:#FFF7F7}
+.mfoot{display:flex;justify-content:flex-end;gap:6px;margin-top:14px}
+
+.toast{position:fixed;z-index:80;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);max-width:calc(100vw - 32px);padding:11px 16px;border-radius:999px;background:var(--k);color:#fff;
+font-size:12.5px;font-weight:700;letter-spacing:-.03em;opacity:0;pointer-events:none;transition:opacity .3s,transform .4s var(--ease);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.bad{background:var(--red)}
+
+.hero,.sec{scroll-margin-top:100px}
+
+@media (max-width:640px){
+  .tb-meta{display:none}
+  .hero{padding:24px 18px 22px}
+  .lead{font-size:13.5px}
+  .sec{padding:24px 16px}
+  .dl{--sw:0px}
+  .dl-tk{flex-direction:column;-webkit-mask:none;mask:none}
+  .dl-main{flex-direction:column;padding:18px 16px 14px}
+  .drop{width:100%;aspect-ratio:16/9}
+  .dl-perf{width:auto;height:0;margin:0 16px;border-left:0;border-top:1.5px dashed rgba(14,15,18,.22)}
+  .dl-stub{width:auto}
+  .grid,.cfg{grid-template-columns:1fr}
+  .sec-act{margin-left:0;width:100%}
+  .step{padding:14px 14px 14px 56px}
+  .step-no{left:12px}
+  .faq details p{padding-left:16px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ══ Worker 버전 추가 ══ */
+.dl-main{align-items:stretch}
+.drop{align-self:stretch;aspect-ratio:auto;min-height:168px}
+.pin-row{display:grid;grid-template-columns:1fr;gap:12px}
+.inp.pw{letter-spacing:.08em}
+.it-nm span.lock{color:#fff;background:var(--k)}
+.mbox .inp{margin-top:14px}
+.mbox .mfoot .btn-s.pri{display:none}
+.mbox.has-input .mfoot .btn-s.pri{display:inline-flex}
+.done{display:none;margin-top:16px;padding:16px;border-radius:20px;background:#fff;box-shadow:inset 0 0 0 2px var(--p),0 18px 34px -24px rgba(47,164,222,.9)}
+.done.on{display:flex;gap:14px;align-items:center}
+.done-th{flex:none;width:72px;height:72px;border-radius:12px;overflow:hidden;background:repeating-conic-gradient(#EEF0F3 0 25%,#fff 0 50%) 0 0/12px 12px;box-shadow:inset 0 0 0 1px rgba(14,15,18,.08)}
+.done-th img{display:block;width:100%;height:100%;object-fit:contain}
+.done-bd{flex:1;min-width:0}
+.done-bd b{display:block;font-size:14.5px;font-weight:900;letter-spacing:-.04em}
+.done-bd p{margin:3px 0 8px;font-size:12px;font-weight:700;color:var(--sub);line-height:1.5}
+.done-ac{display:flex;gap:6px;margin-top:8px}
+.srv{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.srv span{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:8px;background:#fff;box-shadow:inset 0 0 0 1px rgba(14,15,18,.08);font-size:11.5px;font-weight:800;color:#3A3F47}
+@media (max-width:640px){
+  .drop{aspect-ratio:16/9;min-height:0}
+  .pin-row{grid-template-columns:1fr}
+  .done.on{flex-direction:column;align-items:stretch}
+  .done-th{width:100%;height:auto;aspect-ratio:16/9}
+}
+</style>
+</head>
+<body>
+
+<div class="tb-fade" aria-hidden="true"></div>
+<header class="topbar">
+  <div class="tb-l">
+    <a class="tb-tag" href="https://purewith.me/">
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path fill="#2FA4DE" d="M6 0C6.6 3.6 8.4 5.4 12 6C8.4 6.6 6.6 8.4 6 12C5.4 8.4 3.6 6.6 0 6C3.6 5.4 5.4 3.6 6 0Z"/></svg>PpLE STATION
+    </a>
+    <span class="tb-meta">ADMIN / Banner Link</span>
+  </div>
+  <button type="button" class="tb-st" id="tbStatus">연결 안 됨</button>
+</header>
+
+<main id="page">
+
+  <!-- 히어로 + 업로드 -->
+  <section class="hero wide glass" id="top">
+    <div class="hero-top">
+      <span class="chip">Banner Link</span>
+      <span class="tag-beta">ADMIN</span>
+    </div>
+    <h1 class="title">배너 <em>고정 링크</em> 관리</h1>
+    <p class="lead">관리자는 <b>수정 비밀번호 없이</b> 모든 배너를 올리고 바꿀 수 있습니다.<br><code id="leadUrl">club.purewith.me/banner/배너이름.확장자</code></p>
+
+    <div class="dl">
+      <div class="dl-sh"></div>
+      <div class="dl-tk">
+        <div class="dl-main">
+          <label class="drop" id="drop" title="이미지 선택">
+            <input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif">
+            <span class="drop-empty" id="dropEmpty">
+              <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg></i>
+              <b>이미지 올리기</b>
+              <small>눌러서 선택 / 끌어다 놓기 /<br>Ctrl + V 붙여넣기</small>
+            </span>
+            <img id="prev" alt="" hidden>
+            <span class="drop-meta" id="dropMeta" hidden></span>
+          </label>
+          <div class="fields">
+            <div>
+              <span class="lab">배너 이름 (링크에 들어가는 이름)</span>
+              <div class="name-wrap">
+                <input class="inp" id="name" placeholder="syringe" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60">
+                <span class="name-ext" id="nameExt">.png</span>
+              </div>
+              <span class="state" id="state">영문 소문자 / 숫자 / - / _ 만 사용 가능합니다</span>
+            </div>
+            <div>
+              <span class="lab">고정 링크</span>
+              <div class="url"><code id="urlOut">-</code><button type="button" id="urlCopy">복사</button></div>
+            </div>
+          </div>
+        </div>
+        <div class="dl-perf"></div>
+        <div class="dl-stub">
+          <div class="dl-no"><span>FIXED LINK</span><b>UPLOAD</b></div>
+          <div class="dl-bc"></div>
+          <div class="dl-hint" id="upHint">연결 설정을 먼저 합니다</div>
+          <button type="button" class="dl-btn" id="upBtn" disabled>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 11V2.5M4.5 6 8 2.5 11.5 6"/><path d="M2.5 11v1.5A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5V11"/></svg>
+            <span id="upLabel">올리기</span>
+          </button>
+        </div>
+      </div>
+      <span class="chip dl-chip">IMAGE</span>
+    </div>
+  </section>
+
+  <!-- 등록된 배너 -->
+  <section class="sec wide glass" id="list">
+    <div class="sec-head">
+      <span class="sec-no">01</span><h2 class="sec-title">등록된 배너</h2>
+      <div class="sec-act">
+        <button type="button" class="btn-s" id="refresh"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8A5.5 5.5 0 1 1 11.8 4"/><path d="M13.5 2.5V5.5H10.5"/></svg>새로고침</button>
+      </div>
+    </div>
+    <p class="sec-desc"><b>잠금</b> 표시는 친구가 수정 비밀번호를 정해 둔 배너입니다. 친구가 비밀번호를 잊으면 <b>비번</b>으로 새로 정해 줍니다.</p>
+    <div class="tools">
+      <input class="inp" id="q" placeholder="이름 검색" autocomplete="off" spellcheck="false">
+      <span class="count" id="count">0개</span>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty">연결 설정을 마치면 <b>등록된 배너</b>가 여기에 표시됩니다.</div>
+  </section>
+
+  <!-- 연결 설정 -->
+  <section class="sec wide glass" id="setting">
+    <div class="sec-head"><span class="sec-no">02</span><h2 class="sec-title">연결 설정</h2></div>
+    <p class="sec-desc">Worker 주소와 관리자 비밀번호를 넣습니다. 깃허브 토큰은 Worker 안에만 있고, 이 페이지에는 저장되지 않습니다.</p>
+
+    <div class="cfg">
+      <div class="full"><span class="lab">Worker 주소</span><input class="inp" id="cWorker" placeholder="https://banner-link.○○.workers.dev" autocomplete="off" spellcheck="false"></div>
+      <div class="full"><span class="lab">관리자 비밀번호 (ADMIN_PASSWORD)</span>
+        <div class="tok"><input class="inp pw" id="cPw" type="password" placeholder="••••••••" autocomplete="off" spellcheck="false"><button type="button" class="btn-s" id="pwEye">보기</button></div></div>
+    </div>
+    <div class="cfg-foot">
+      <label class="chk"><input type="checkbox" id="cRemember" checked>이 브라우저에 기억</label>
+      <span class="sp"></span>
+      <button type="button" class="btn-s dng" id="cClear">로그아웃</button>
+      <button type="button" class="btn-s pri" id="cSave">저장 · 연결 확인</button>
+    </div>
+    <div class="cfg-msg" id="cMsg"></div>
+
+    <details class="guide">
+      <summary><span class="gi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7 3 12l5 5M16 7l5 5-5 5"/></svg></span>Worker 세팅하는 법<span class="fold-hint">펼쳐 보기</span></summary>
+      <div class="guide-in">
+        <ol class="steps">
+          <li class="step"><span class="step-no">1</span><h3>Worker 새로 만들기</h3><p>Cloudflare 로그인 후 아래 순서로 들어가 <b>Hello World</b>로 만듭니다. 이름은 <code>banner-link</code>처럼 적고 <b>Deploy</b>를 누릅니다.</p>
+            <div class="path"><span>Workers &amp; Pages</span><em>›</em><span>Create</span><em>›</em><span class="on">Create Worker</span></div></li>
+          <li class="step"><span class="step-no">2</span><h3>worker.js 붙여넣기</h3><p><b>Edit code</b>에서 코드를 전부 지우고 worker.js를 붙여넣습니다. 맨 위 <b>CONFIG</b>에 깃허브 아이디 · 저장소 · 공개 주소를 적고 <b>Deploy</b>를 누릅니다.
+            <span class="warn">⚠ PIN_SALT는 처음 값 그대로 둡니다. 바꾸면 친구들 수정 비밀번호가 전부 안 맞습니다.</span></p></li>
+          <li class="step"><span class="step-no">3</span><h3>비밀값 3개 넣기</h3><p>Worker 화면에서 아래 순서로 들어가 <b>Type: Secret</b>으로 하나씩 추가하고 <b>Deploy</b>를 누릅니다.</p>
+            <div class="path"><span>Settings</span><em>›</em><span>Variables and Secrets</span><em>›</em><span class="on">+ Add</span></div>
+            <p style="margin-top:8px"><code>GITHUB_TOKEN</code> 깃허브 토큰 (아래 토큰 만드는 법)<br><code>ADMIN_PASSWORD</code> 내 관리자 비밀번호<br><code>UPLOAD_PASSWORD</code> 친구들이 같이 쓰는 업로드 비밀번호</p></li>
+          <li class="step"><span class="step-no">4</span><h3>주소 연결</h3><p>Worker 주소(<code>https://banner-link.○○.workers.dev</code>)를 복사해 이 페이지 연결 설정에 넣고, <b>upload.html</b> 맨 아래 <code>WORKER_URL</code>에도 똑같이 적어서 올립니다.</p></li>
+        </ol>
+      </div>
+    </details>
+
+    <details class="guide">
+      <summary><span class="gi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg></span>깃허브 토큰 만드는 법<span class="fold-hint">펼쳐 보기</span></summary>
+      <div class="guide-in">
+        <ol class="steps">
+          <li class="step"><span class="step-no">1</span><h3>토큰 만들기 화면 열기</h3><p>깃허브 로그인 후 아래 순서로 들어가 <b>Generate new token</b>을 누릅니다.</p>
+            <div class="path"><span>프로필 사진</span><em>›</em><span>Settings</span><em>›</em><span>Developer settings</span><em>›</em><span>Personal access tokens</span><em>›</em><span class="on">Fine-grained tokens</span></div></li>
+          <li class="step"><span class="step-no">2</span><h3>이름 · 기간</h3><p>Token name은 <code>banner-link</code>처럼 적고, Expiration은 원하는 기간을 고릅니다. 만료되면 새로 만들어 Worker의 <code>GITHUB_TOKEN</code>만 바꿉니다.</p></li>
+          <li class="step"><span class="step-no">3</span><h3>저장소 하나 · Contents 권한</h3><p>Repository access는 <b>Only select repositories</b>로 배너 저장소 하나만 고릅니다. Permissions에서 <b>Contents</b>만 <b>Read and write</b>로 바꿉니다.</p>
+            <div class="path"><span>Repository permissions</span><em>›</em><span>Contents</span><em>›</em><span class="on">Read and write</span></div></li>
+          <li class="step"><span class="step-no">4</span><h3>복사해서 Worker에 넣기</h3><p><code>github_pat_</code>로 시작하는 토큰을 바로 복사해 Worker의 <code>GITHUB_TOKEN</code>에 넣습니다.
+            <span class="warn">⚠ 토큰은 비밀번호와 같습니다. HTML 파일이나 친구에게 공유하지 않습니다.</span></p></li>
+        </ol>
+      </div>
+    </details>
+  </section>
+
+  <!-- FAQ -->
+  <section class="sec wide glass" id="faq">
+    <div class="sec-head"><span class="sec-no">FAQ</span><h2 class="sec-title">자주 묻는 것</h2></div>
+    <div class="faq">
+      <details><summary>친구들은 어떻게 올리나요?</summary>
+        <p><b>upload.html</b> 주소와 <b>업로드 비밀번호</b>만 알려 줍니다. 친구는 처음 올릴 때 자기 배너의 <b>수정 비밀번호</b>를 직접 정하고, 다음부터는 그 비밀번호로만 자기 배너를 바꿉니다. 친구별로 따로 발급할 필요가 없습니다.</p></details>
+      <details><summary>친구가 수정 비밀번호를 잊어버렸습니다</summary>
+        <p>등록된 배너에서 해당 배너의 <b>비번</b>을 눌러 새 비밀번호를 정하고 친구에게 알려 줍니다.</p></details>
+      <details><summary>업로드 비밀번호가 퍼진 것 같습니다</summary>
+        <p>Worker의 <code>UPLOAD_PASSWORD</code>만 바꾸고 친구들에게 새로 알려 줍니다. 이미 잠긴 배너는 수정 비밀번호가 있어서 다른 사람이 덮어쓸 수 없습니다.</p></details>
+      <details><summary>올렸는데 배너가 바로 안 바뀝니다</summary>
+        <p>깃허브 페이지는 반영까지 <b>1~2분</b>, 이미지는 <b>최대 10분</b> 정도 예전 것을 보여 줄 수 있습니다(캐시). 보는 쪽은 <b>강력 새로고침(Ctrl + Shift + R)</b>으로 확인합니다.</p></details>
+      <details><summary>확장자가 다른 파일로 바꾸고 싶습니다</summary>
+        <p>확장자가 다르면 선택 창이 뜹니다. <b>원래 확장자로 바꿔서 올리기</b>를 고르면 링크가 그대로 유지됩니다. 친구 업로드는 자동으로 원래 확장자로 바뀌어 올라갑니다. 움직이는 GIF는 변환하면 첫 장면만 남습니다.</p></details>
+      <details><summary>링크는 어떤 주소로 나가나요?</summary>
+        <p>Worker는 문지기 역할만 하고, 이미지는 내 깃허브 저장소에 저장됩니다. 링크는 항상 worker.js <code>CONFIG</code>의 <b>공개 주소/폴더/이름.확장자</b>입니다.</p></details>
+    </div>
+  </section>
+
+  <div class="foot">© 2026 <b>PpLE @플</b> · pureofx</div>
+  <div class="big" aria-hidden="true">BANNER LINK</div>
+</main>
+
+<!-- 확인 창 -->
+<div class="modal" id="modal" role="dialog" aria-modal="true">
+  <div class="mbox" id="mBox"><span class="chip" id="mChip">CHECK</span><h3 id="mTitle"></h3><p id="mText"></p>
+    <input class="inp pw" id="mInput" type="text" autocomplete="off" spellcheck="false" hidden>
+    <div class="mopts" id="mOpts"></div>
+    <div class="mfoot"><button type="button" class="btn-s" id="mCancel">취소</button><button type="button" class="btn-s pri" id="mOk">확인</button></div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ═══════════════ ★ 기본값 ═══════════════
+  const DEFAULT_WORKER = '';   // Worker 주소를 적어 두면 처음부터 채워집니다 (비밀번호는 적지 않습니다)
+  // ════════════════════════════════════════
+
+  const $ = (s) => document.querySelector(s);
+  const LS_W = 'bannerAdmin.worker', LS_P = 'bannerAdmin.pw';
+  const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif' };
+  const CONVERTIBLE = ['png', 'jpg', 'jpeg', 'webp'];
+
+  let worker = '', pw = '';
+  try { worker = localStorage.getItem(LS_W) || DEFAULT_WORKER; pw = localStorage.getItem(LS_P) || sessionStorage.getItem(LS_P) || ''; } catch (e) { worker = DEFAULT_WORKER; }
+  let connected = false, info = null, files = [], pick = null, hotName = '', busy = false;
+
+  // ── 공통 ──
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const baseOf = (n) => n.replace(/\.[^.]+$/, '');
+  const extOf = (n) => ((/\.([^.]+)$/.exec(n) || [])[1] || '').toLowerCase();
+  const fam = (e) => (e === 'jpeg' ? 'jpg' : e);
+  const fmt = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB';
+  const sanitize = (s) => s.toLowerCase().replace(/\.[a-z0-9]+$/i, '').replace(/[\s.]+/g, '-').replace(/[^a-z0-9_-]/g, '').replace(/-+/g, '-').replace(/^[-_]+/, '').slice(0, 60);
+  const linkOf = (filename) => info ? info.base + info.folder + '/' + filename : '주소/banner/' + filename;
+
+  async function call(action, fields = {}) {
+    const fd = new FormData();
+    fd.append('action', action); fd.append('password', pw);
+    for (const [k, v] of Object.entries(fields)) if (v != null) v instanceof Blob ? fd.append(k, v, 'upload') : fd.append(k, v);
+    let r;
+    try { r = await fetch(worker.replace(/\/+$/, ''), { method: 'POST', body: fd }); }
+    catch (e) { throw Object.assign(new Error('Worker에 연결하지 못했습니다. 주소를 확인합니다.'), { code: 'NET' }); }
+    const j = await r.json().catch(() => ({ error: 'NET', message: 'Worker 응답을 읽지 못했습니다. 주소를 확인합니다.' }));
+    if (!r.ok || j.error) throw Object.assign(new Error(j.message || 'HTTP ' + r.status), { code: j.error, data: j, status: r.status });
+    return j;
+  }
+
+  // ── 연결 ──
+  const setStatus = (kind, text) => { const s = $('#tbStatus'); s.className = 'tb-st ' + kind; s.textContent = text; };
+  const cfgMsg = (kind, html) => { const m = $('#cMsg'); m.className = 'cfg-msg on ' + kind; m.innerHTML = html; };
+  async function connect(showMsg) {
+    connected = false; refreshUi();
+    if (!worker || !pw) { setStatus('', '연결 안 됨'); if (showMsg) cfgMsg('bad', 'Worker 주소와 관리자 비밀번호를 넣습니다.'); renderList(); return; }
+    setStatus('', '연결 확인 중…');
+    try {
+      info = await call('ping');
+      await loadList();
+      connected = true;
+      setStatus('ok', `${info.owner}/${info.repo}`);
+      if (showMsg) cfgMsg('ok', `연결되었습니다.<div class="srv"><span>${esc(info.owner)}/${esc(info.repo)}</span><span>${esc(info.branch)}</span><span>${esc(info.folder)}/ 폴더</span><span>최대 ${info.maxMB}MB</span></div><div style="margin-top:8px">링크: <b>${esc(linkOf('이름.확장자'))}</b></div>`);
+    } catch (e) {
+      setStatus('bad', '연결 실패');
+      if (showMsg) cfgMsg('bad', esc(e.message)); else toast(e.message, true);
+    }
+    refreshUi(); renderList();
+  }
+  async function loadList() { const j = await call('list'); files = j.files || []; info = { ...info, base: j.base, folder: j.folder }; }
+
+  $('#cWorker').value = worker; $('#cPw').value = pw;
+  try { $('#cRemember').checked = !sessionStorage.getItem(LS_P) || !!localStorage.getItem(LS_P); } catch (e) {}
+  $('#pwEye').addEventListener('click', () => { const t = $('#cPw'); const show = t.type === 'password'; t.type = show ? 'text' : 'password'; $('#pwEye').textContent = show ? '숨기기' : '보기'; });
+  $('#cSave').addEventListener('click', () => {
+    worker = $('#cWorker').value.trim(); pw = $('#cPw').value;
+    try {
+      localStorage.setItem(LS_W, worker); localStorage.removeItem(LS_P); sessionStorage.removeItem(LS_P);
+      if (pw) ($('#cRemember').checked ? localStorage : sessionStorage).setItem(LS_P, pw);
+    } catch (e) {}
+    connect(true);
+  });
+  $('#cClear').addEventListener('click', () => {
+    pw = ''; $('#cPw').value = ''; files = []; connected = false;
+    try { localStorage.removeItem(LS_P); sessionStorage.removeItem(LS_P); } catch (e) {}
+    setStatus('', '연결 안 됨'); cfgMsg('', '로그아웃했습니다.'); refreshUi(); renderList();
+  });
+  $('#tbStatus').addEventListener('click', () => $('#setting').scrollIntoView({ behavior: 'smooth' }));
+
+  // ── 파일 고르기 ──
+  const extFromFile = (f) => {
+    const m = /\.([a-z0-9]+)$/i.exec(f.name || '');
+    if (m && MIME[m[1].toLowerCase()]) return m[1].toLowerCase();
+    const t = (f.type || '').split('/')[1] || '';
+    return t === 'jpeg' ? 'jpg' : t;
+  };
+  let prevUrl = '';
+  function setPick(file) {
+    if (!file) return;
+    const ext = extFromFile(file);
+    if (!MIME[ext]) { toast('png · jpg · gif · webp · avif 만 올릴 수 있습니다.', true); return; }
+    pick = { blob: file, ext };
+    if (prevUrl) URL.revokeObjectURL(prevUrl);
+    prevUrl = URL.createObjectURL(file);
+    $('#prev').src = prevUrl; $('#prev').hidden = false; $('#dropEmpty').hidden = true;
+    $('#dropMeta').hidden = false; $('#dropMeta').textContent = `${ext.toUpperCase()} · ${fmt(file.size)}`;
+    if (!$('#name').value && file.name && !/^image\.\w+$/i.test(file.name)) $('#name').value = sanitize(file.name);
+    refreshUi();
+  }
+  function clearPick() {
+    pick = null; if (prevUrl) URL.revokeObjectURL(prevUrl); prevUrl = '';
+    $('#prev').hidden = true; $('#prev').removeAttribute('src'); $('#dropEmpty').hidden = false; $('#dropMeta').hidden = true;
+    refreshUi();
+  }
+  $('#file').addEventListener('change', (e) => { setPick(e.target.files[0]); e.target.value = ''; });
+  const drop = $('#drop');
+  ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', (e) => { const f = e.dataTransfer.files[0]; if (f) setPick(f); });
+  addEventListener('dragover', (e) => e.preventDefault());
+  addEventListener('drop', (e) => { if (!drop.contains(e.target)) { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) setPick(f); } });
+  addEventListener('paste', (e) => {
+    if (e.target.closest && e.target.closest('input')) return;
+    const it = [...(e.clipboardData?.items || [])].find((i) => i.kind === 'file' && /^image\//.test(i.type));
+    if (it) { e.preventDefault(); setPick(it.getAsFile()); toast('붙여넣은 이미지를 불러왔습니다.'); }
+  });
+  $('#name').addEventListener('input', (e) => {
+    const v = e.target.value.toLowerCase().replace(/[\s.]+/g, '-').replace(/[^a-z0-9_-]/g, '').replace(/-+/g, '-').replace(/^[-_]+/, '');
+    if (v !== e.target.value) e.target.value = v;
+    refreshUi();
+  });
+
+  // ── 이름 → 상태 ──
+  function plan() {
+    const name = $('#name').value.replace(/[-_]+$/, '');
+    const same = name ? files.filter((f) => baseOf(f.name) === name) : [];
+    let ext = pick ? fam(pick.ext) : (same[0] ? extOf(same[0].name) : 'png');
+    const sf = same.find((f) => fam(extOf(f.name)) === ext);
+    if (sf) ext = extOf(sf.name);
+    const exact = same.find((f) => extOf(f.name) === ext);
+    const others = same.filter((f) => f !== exact);
+    return { name, ext, exact, others, same };
+  }
+  function refreshUi() {
+    const p = plan();
+    $('#nameExt').textContent = '.' + p.ext;
+    const st = $('#state');
+    const locked = p.same.some((f) => f.locked);
+    if (!p.name) { st.className = 'state'; st.textContent = '영문 소문자 · 숫자 · - · _ 만 사용합니다'; }
+    else if (!connected) { st.className = 'state'; st.textContent = '연결 후 등록 여부를 확인합니다'; }
+    else if (p.exact && !p.others.length) { st.className = 'state same'; st.textContent = `이미 있는 배너${locked ? '(친구 잠금)' : ''} — 같은 링크로 이미지만 교체됩니다`; }
+    else if (p.others.length && pick) { st.className = 'state warn'; st.textContent = `.${extOf(p.others[0].name)} 로 등록된 이름 — 올릴 때 확장자를 고릅니다`; }
+    else if (p.others.length) { st.className = 'state same'; st.textContent = '이미 있는 배너 — 새 이미지를 고릅니다'; }
+    else { st.className = 'state new'; st.textContent = '새 배너 — 새 링크가 만들어집니다'; }
+    const shownExt = !pick && p.same[0] ? extOf(p.same[0].name) : p.ext;
+    const pre = info ? info.base + info.folder + '/' : '주소/banner/';
+    $('#urlOut').innerHTML = p.name ? esc(pre) + `<span class="v">${esc(p.name)}.${esc(shownExt)}</span>` : '-';
+    $('#leadUrl').textContent = linkOf('이름.확장자');
+    $('#upBtn').disabled = !(connected && pick && p.name) || busy;
+    $('#upHint').textContent = !connected ? '연결 설정을 먼저 합니다' : !pick ? '이미지를 고릅니다' : !p.name ? '배너 이름을 적습니다' : p.exact && !p.others.length ? '같은 링크로 덮어씁니다' : '깃허브에 바로 올라갑니다';
+  }
+  $('#urlCopy').addEventListener('click', (e) => { const t = $('#urlOut').textContent; if (t && t !== '-') copy(t, e.currentTarget); });
+
+  // ── 변환 ──
+  async function convert(blob, ext) {
+    const url = URL.createObjectURL(blob);
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth || 1; c.height = img.naturalHeight || 1;
+      const g = c.getContext('2d');
+      if (fam(ext) === 'jpg') { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
+      g.drawImage(img, 0, 0);
+      const out = await new Promise((res) => c.toBlob(res, MIME[ext], 0.93));
+      if (!out || out.type !== MIME[ext]) throw new Error('이 브라우저는 ' + ext + ' 변환을 지원하지 않습니다.');
+      return out;
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  // ── 확인 창 ──
+  function ask({ chip = 'CHECK', title, text, opts = [], input = null }) {
+    return new Promise((resolve) => {
+      $('#mChip').textContent = chip; $('#mTitle').textContent = title; $('#mText').innerHTML = text;
+      $('#mOpts').innerHTML = opts.map((o, i) => `<button type="button" class="mopt${o.danger ? ' dng' : ''}" data-i="${i}"><b>${o.label}${o.badge ? `<i>${o.badge}</i>` : ''}</b><span>${o.desc}</span></button>`).join('');
+      const inp = $('#mInput'); inp.hidden = !input; inp.value = ''; inp.placeholder = input || '';
+      $('#mBox').classList.toggle('has-input', !!input);
+      const m = $('#modal'); m.classList.add('on');
+      if (input) setTimeout(() => inp.focus(), 50);
+      const done = (v) => { m.classList.remove('on'); m.onclick = null; $('#mCancel').onclick = null; $('#mOk').onclick = null; inp.onkeydown = null; removeEventListener('keydown', onKey); resolve(v); };
+      const onKey = (e) => { if (e.key === 'Escape') done(null); };
+      addEventListener('keydown', onKey);
+      $('#mCancel').onclick = () => done(null);
+      $('#mOk').onclick = () => done(inp.value);
+      inp.onkeydown = (e) => { if (e.key === 'Enter') done(inp.value); };
+      m.onclick = (e) => { const b = e.target.closest('.mopt'); if (b) done(opts[+b.dataset.i].value); else if (e.target === m) done(null); };
+    });
+  }
+
+  // ── 올리기 ──
+  const setBusy = (on, text) => { busy = on; $('#upBtn').classList.toggle('busy', on); $('#upLabel').textContent = text || '올리기'; refreshUi(); };
+  $('#upBtn').addEventListener('click', async () => {
+    if (busy || !pick) return;
+    const name = plan().name;
+    if (info && pick.blob.size > info.maxMB * 1048576) { toast(`${info.maxMB}MB 이하만 올릴 수 있습니다. (worker.js CONFIG 의 MAX_MB)`, true); return; }
+    setBusy(true, '올리는 중…');
+    try {
+      let res;
+      try { res = await call('upload', { name, file: pick.blob }); }
+      catch (e) {
+        if (e.code !== 'EXT') throw e;
+        const oldExt = e.data.ext, newExt = fam(pick.ext);
+        const old = `${name}.${oldExt}`;
+        const opts = [];
+        if (CONVERTIBLE.includes(oldExt)) opts.push({ label: `.${oldExt} 로 바꿔서 올리기`, badge: '링크 유지', value: 'convert',
+          desc: `<b>${esc(old)}</b> 링크가 그대로 유지됩니다.${pick.ext === 'gif' ? ' 움직이는 GIF는 첫 장면만 남습니다.' : ''}` });
+        opts.push({ label: `.${newExt} 로 올리고 예전 파일 지우기`, value: 'replace', danger: true, desc: `링크가 <b>${esc(name)}.${newExt}</b> 로 바뀝니다. 예전 링크는 깨집니다.` });
+        opts.push({ label: '둘 다 남기기', value: 'keep', desc: `<b>${esc(old)}</b> 는 그대로 두고 <b>${esc(name)}.${newExt}</b> 를 새로 만듭니다.` });
+        const choice = await ask({ chip: 'EXTENSION', title: '확장자가 다릅니다', text: `<code>${esc(old)}</code> 로 등록된 이름입니다. 새 파일은 <code>.${esc(pick.ext)}</code> 입니다.`, opts });
+        if (!choice) return;
+        if (choice === 'convert') { setBusy(true, '변환 중…'); const blob = await convert(pick.blob, oldExt); setBusy(true, '올리는 중…'); res = await call('upload', { name, file: blob }); }
+        else res = await call('upload', { name, file: pick.blob, mode: choice });
+      }
+      hotName = res.name;
+      await loadList(); renderList();
+      if (res.updated) toast('교체했습니다. 링크는 그대로이며 반영까지 몇 분 걸릴 수 있습니다.');
+      else { copy(res.url); toast('등록했습니다. 링크가 복사되었습니다.'); }
+      clearPick();
+    } catch (e) { toast(e.message || '올리지 못했습니다.', true); }
+    finally { setBusy(false); }
+  });
+
+  // ── 목록 ──
+  function renderList() {
+    const q = $('#q').value.trim().toLowerCase();
+    const list = files.filter((f) => !q || f.name.toLowerCase().includes(q));
+    $('#count').textContent = files.length + '개';
+    const empty = $('#empty');
+    if (!connected) { $('#grid').innerHTML = ''; empty.hidden = false; empty.innerHTML = '연결 설정을 마치면 <b>등록된 배너</b>가 여기에 표시됩니다.'; return; }
+    if (!list.length) { $('#grid').innerHTML = ''; empty.hidden = false; empty.innerHTML = files.length ? '검색 결과가 없습니다.' : `아직 등록된 배너가 없습니다.<br><b>${esc(info.folder)}/</b> 폴더는 첫 업로드 때 자동으로 만들어집니다.`; return; }
+    empty.hidden = true;
+    $('#grid').innerHTML = list.map((f) => `<div class="it${f.name === hotName ? ' hot' : ''}" data-n="${esc(f.name)}">
+        <div class="it-th">${f.thumb ? `<img src="${esc(f.thumb)}" alt="" loading="lazy">` : ''}</div>
+        <div class="it-bd">
+          <div class="it-nm"><b>${esc(baseOf(f.name))}</b><span>${esc(extOf(f.name))}</span>${f.locked ? '<span class="lock">잠금</span>' : ''}</div>
+          <div class="it-sz">${fmt(f.size)}</div>
+          <div class="it-ac">
+            <button type="button" data-a="link">링크</button>
+            <button type="button" data-a="tag">HTML</button>
+            <button type="button" data-a="swap">교체</button>
+            <button type="button" data-a="pin">비번</button>
+            <button type="button" data-a="del" class="del">삭제</button>
+          </div>
+        </div></div>`).join('');
+    if (hotName) setTimeout(() => { hotName = ''; document.querySelectorAll('.it.hot').forEach((el) => el.classList.remove('hot')); }, 3000);
+  }
+  $('#q').addEventListener('input', renderList);
+  $('#refresh').addEventListener('click', async () => {
+    if (!connected) return connect(false);
+    try { await loadList(); renderList(); refreshUi(); toast('목록을 새로 불러왔습니다.'); } catch (e) { toast(e.message, true); }
+  });
+  $('#grid').addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-a]'); if (!b) return;
+    const f = files.find((x) => x.name === b.closest('.it').dataset.n); if (!f) return;
+    const a = b.dataset.a, name = baseOf(f.name);
+    if (a === 'link') copy(f.url, b);
+    if (a === 'tag') copy(`<img src="${f.url}" alt="${name}">`, b);
+    if (a === 'swap') { $('#name').value = name; refreshUi(); $('#top').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('#file').click(), 450); }
+    if (a === 'pin') {
+      const v = await ask({ chip: 'PIN', title: `${name} 수정 비밀번호`, input: '새 비밀번호 (4자 이상) · 비우면 잠금 해제',
+        text: f.locked ? '친구가 정한 비밀번호를 새로 바꿉니다. 바꾼 비밀번호를 친구에게 알려 줍니다.' : '비밀번호를 정하면 친구가 이 배너를 그 비밀번호로 바꿀 수 있습니다.' });
+      if (v === null) return;
+      if (v && v.length < 4) return toast('4자 이상으로 정합니다.', true);
+      try { await call('pin', { name, pin: v }); await loadList(); renderList(); toast(v ? '수정 비밀번호를 바꿨습니다.' : '잠금을 해제했습니다. 이제 관리자만 바꿀 수 있습니다.'); }
+      catch (err) { toast(err.message, true); }
+    }
+    if (a === 'del') {
+      const ok = await ask({ chip: 'DELETE', title: `${f.name} 삭제`, text: '지우면 이 링크를 걸어 둔 홈의 배너가 <b>깨집니다</b>.',
+        opts: [{ label: '삭제하기', danger: true, value: 'del', desc: '수정 비밀번호도 함께 지워집니다. 깃허브 기록에는 남습니다.' }] });
+      if (!ok) return;
+      try { await call('delete', { file: f.name }); await loadList(); renderList(); refreshUi(); toast('삭제했습니다.'); } catch (err) { toast(err.message, true); }
+    }
+  });
+
+  // ── 복사 · 알림 ──
+  async function copy(text, btn) {
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; }
+    catch (e) {
+      const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); try { ok = document.execCommand('copy'); } catch (e2) {} ta.remove();
+    }
+    if (btn) { const t = btn.textContent; btn.classList.add('ok'); btn.textContent = ok ? '복사됨' : '실패'; setTimeout(() => { btn.classList.remove('ok'); btn.textContent = t; }, 1500); }
+    else if (!ok) toast('복사하지 못했습니다.', true);
+  }
+  function toast(msg, bad) {
+    const t = $('#toast'); t.textContent = msg; t.classList.toggle('bad', !!bad); t.classList.add('on');
+    clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 2800);
+  }
+
+  document.querySelectorAll('.guide').forEach((g) => g.addEventListener('toggle', () => { g.querySelector('.fold-hint').textContent = g.open ? '접기' : '펼쳐 보기'; }));
+  const onScroll = () => document.body.classList.toggle('scrolled', scrollY > 8);
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+  refreshUi(); renderList();
+  if (worker && pw) connect(false);
+</script>
+</body>
+</html>
